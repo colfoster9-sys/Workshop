@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Workshop Calcs</title>
+<meta name="claude:search" content="Workshop calculator app for a home machinist. Tap drill finder for metric, UNC, UNF, BSW, BSF, BA and BSP threads with stepper controls, and a plate rolling calculator that gives blank length for an inside or outside diameter allowing for material thickness. Also has a lathe RPM calculator, ISO fits and tolerances table, unit converter and cone flat-pattern layout. Styled like a steel engineer’s layout sheet; also known as a tap drill chart or bend allowance calculator.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f4e8c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#e8ebee;--panel:#f6f7f8;--ink:#1a2631;--mute:#5b6b7a;--line:#c3cbd3;--blue:#1f4e8c;--onblue:#fff;--brass:#8a6a14;--ok:#1d6b3a;--warn:#a23b1a;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12171c;--panel:#1b222a;--ink:#e1e7ee;--mute:#93a2b1;--line:#34404c;--blue:#7fb0ea;--onblue:#0d1620;--brass:#d9b658;--ok:#6fcf93;--warn:#f08a62;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#12171c;--panel:#1b222a;--ink:#e1e7ee;--mute:#93a2b1;--line:#34404c;--blue:#7fb0ea;--onblue:#0d1620;--brass:#d9b658;--ok:#6fcf93;--warn:#f08a62;color-scheme:dark}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:760px;margin:0 auto;padding:14px 14px 40px}
+h1{font-size:1.25rem;margin:4px 0 12px;letter-spacing:.01em}
+nav{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:14px}@media (min-width:640px){nav{grid-template-columns:repeat(6,1fr)}}
+nav button{padding:10px 4px;font-family:inherit;font-size:.95rem;font-weight:600;border:2px solid var(--blue);border-radius:6px;background:transparent;color:var(--blue);min-height:52px}
+nav button[aria-selected="true"]{background:var(--blue);color:var(--onblue)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.lab{display:block;font-size:.85rem;color:var(--mute);margin-bottom:4px}
+select,input[type=number]{width:100%;min-height:52px;font:600 1.1rem inherit;font-family:inherit;padding:0 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+.stp{display:flex;align-items:stretch;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--bg)}
+.stp button{width:60px;min-height:52px;border:0;background:var(--blue);color:var(--onblue);font-size:1.25rem}
+.stp button:active{filter:brightness(.85)}
+.stp output,.stp input{flex:1;display:flex;align-items:center;justify-content:center;text-align:center;font:600 1.15rem inherit;font-family:inherit;font-variant-numeric:tabular-nums;min-width:0;border:0;border-radius:0;background:transparent;color:var(--ink)}
+.unit{font-size:.8rem;color:var(--mute);margin-left:4px}
+.seg{display:flex;border:1px solid var(--blue);border-radius:6px;overflow:hidden}
+.seg button{flex:1;min-height:52px;border:0;background:transparent;color:var(--blue);font:600 1rem inherit;font-family:inherit}
+.seg button[aria-pressed="true"]{background:var(--blue);color:var(--onblue)}
+.big{font-size:2.4rem;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
+.sub{color:var(--mute);font-size:.9rem}
+.res h2{font-size:.95rem;margin:0 0 6px;color:var(--brass)}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+td,th{padding:8px 4px;border-top:1px solid var(--line);text-align:left}
+th{font-weight:500;color:var(--mute);font-size:.8rem}
+td.r,th.r{text-align:right}
+.best td{font-weight:700}
+.note{font-size:.85rem;color:var(--mute);margin:8px 0 0}
+.warn{color:var(--warn)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--brass);outline-offset:1px}
+[hidden]{display:none!important}
+select,input[type=number]{font-size:1.1rem;font-weight:600}.stp output,.stp input{font-size:1.15rem;font-weight:600}.seg button{font-size:1rem;font-weight:600}
+table.s{font-size:.85rem}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Workshop Calcs</h1>
+<nav role='tablist'><button role='tab' id='t1' aria-selected='true'>Tap drill</button><button role='tab' id='t2' aria-selected='false'>Roll length</button><button role='tab' id='t3' aria-selected='false'>Lathe RPM</button><button role='tab' id='t4' aria-selected='false'>Fits</button><button role='tab' id='t5' aria-selected='false'>Convert</button><button role='tab' id='t6' aria-selected='false'>Cone layout</button></nav>
+
+<section id="tap">
+ <div class="panel"><div class="grid" id="tapCtl"></div></div>
+ <div class="panel res" id="tapOut"></div>
+</section>
+
+<section id="roll" hidden>
+ <div class="panel">
+  <span class="lab">Rolled size given as</span>
+  <div class="seg" id="mode"><button data-m="id" aria-pressed="true">Inside diameter</button><button data-m="od" aria-pressed="false">Outside diameter</button></div>
+  <div class="grid" style="margin-top:12px" id="rollCtl"></div>
+  <span class="lab" style="margin-top:12px">Ends of the plate</span>
+  <div class="seg" id="ends"><button data-e="pre" aria-pressed="true">Pre-bent</button><button data-e="raw" aria-pressed="false">Not pre-bent</button><button data-e="own" aria-pressed="false">My own</button></div>
+ </div>
+ <div class="panel res" id="rollOut"></div>
+</section>
+
+<section id='rpm' hidden>
+ <div class='panel'><div class='grid'><div><span class='lab'>Material</span><select id='r_mat'></select></div><div><span class='lab'>Cutting tool</span><div class='seg' id='r_tool'><button data-t='0' aria-pressed='true'>HSS</button><button data-t='1' aria-pressed='false'>Carbide</button></div></div></div><div class='grid' id='r_ctl' style='margin-top:12px'></div></div>
+ <div class='panel res' id='r_out'></div>
+</section>
+
+<section id='fit' hidden>
+ <div class='panel'><div class='grid' id='x_ctl'></div></div>
+ <div class='panel res' id='x_out'></div>
+</section>
+
+<section id='conv' hidden>
+ <div class='panel'><div class='grid'><div><span class='lab'>Quantity</span><select id='c_cat'></select></div><div><span class='lab'>From unit</span><select id='c_u'></select></div></div><div class='grid' id='c_ctl' style='margin-top:12px'></div></div>
+ <div class='panel res' id='c_out'></div>
+</section>
+
+<section id='dev' hidden>
+ <div class='panel'><div class='grid' id='v_ctl'></div></div>
+ <div class='panel res' id='v_out'></div>
+</section>
+</div>
+
+<script>
+const IN=25.4;
+const imp=(l,inch,tpi)=>({l,d:inch*IN,p:[IN/tpi],tpi});
+const frac=(n,m)=>n/m;
+const UNC=[['#4',.112,40],['#6',.138,32],['#8',.164,32],['#10',.19,24],['1/4″',1/4,20],['5/16″',5/16,18],['3/8″',3/8,16],['7/16″',7/16,14],['1/2″',1/2,13],['9/16″',9/16,12],['5/8″',5/8,11],['3/4″',3/4,10],['7/8″',7/8,9],['1″',1,8]];
+const UNF=[['#4',.112,48],['#6',.138,40],['#8',.164,36],['#10',.19,32],['1/4″',1/4,28],['5/16″',5/16,24],['3/8″',3/8,24],['7/16″',7/16,20],['1/2″',1/2,20],['9/16″',9/16,18],['5/8″',5/8,18],['3/4″',3/4,16],['7/8″',7/8,14],['1″',1,12]];
+const BSW=[['1/8″',1/8,40],['5/32″',5/32,32],['3/16″',3/16,24],['7/32″',7/32,24],['1/4″',1/4,20],['5/16″',5/16,18],['3/8″',3/8,16],['7/16″',7/16,14],['1/2″',1/2,12],['9/16″',9/16,12],['5/8″',5/8,11],['3/4″',3/4,10],['7/8″',7/8,9],['1″',1,8]];
+const BSF=[['3/16″',3/16,32],['7/32″',7/32,28],['1/4″',1/4,26],['5/16″',5/16,22],['3/8″',3/8,20],['7/16″',7/16,18],['1/2″',1/2,16],['9/16″',9/16,16],['5/8″',5/8,14],['3/4″',3/4,12],['7/8″',7/8,11],['1″',1,10]];
+const BA=[[0,6,1],[1,5.3,.9],[2,4.7,.81],[3,4.1,.73],[4,3.6,.66],[5,3.2,.59],[6,2.8,.53],[7,2.5,.48],[8,2.2,.43],[9,1.9,.39],[10,1.7,.35]].map(([n,d,p])=>({l:n+' BA',d,p:[p]}));
+const BSP=[['G 1/8',9.728,28],['G 1/4',13.157,19],['G 3/8',16.662,19],['G 1/2',20.955,14],['G 3/4',26.441,14],['G 1',33.249,11]].map(([l,d,t])=>({l,d,p:[IN/t],tpi:t}));
+const M=[[1.6,[.35,.2]],[2,[.4,.25]],[2.5,[.45,.35]],[3,[.5,.35]],[3.5,[.6,.35]],[4,[.7,.5]],[5,[.8,.5]],[6,[1,.75]],[8,[1.25,1,.75]],[10,[1.5,1.25,1,.75]],[12,[1.75,1.5,1.25,1]],[14,[2,1.5,1.25,1]],[16,[2,1.5,1]],[18,[2.5,2,1.5,1]],[20,[2.5,2,1.5,1]]].map(([d,p])=>({l:'M'+d,d,p}));
+const SER=[
+ {n:'Metric (ISO)',k:1.299,it:M,metric:1},
+ {n:'UNC (coarse)',k:1.299,it:UNC.map(a=>imp(...a))},
+ {n:'UNF (fine)',k:1.299,it:UNF.map(a=>imp(...a))},
+ {n:'BSW (Whitworth)',k:1.2806,it:BSW.map(a=>imp(...a))},
+ {n:'BSF (fine Whitworth)',k:1.2806,it:BSF.map(a=>imp(...a))},
+ {n:'BA',k:1.2,it:BA},
+ {n:'BSP parallel (G)',k:1.2806,it:BSP}
+];
+// drill sets
+const gcd=(a,b)=>b?gcd(b,a%b):a;
+const SETS=[{n:'Metric',a:[]},{n:'Fractional',a:[]},{n:'Number',a:[]},{n:'Letter',a:[]}];
+for(let v=10;v<=100;v++)SETS[0].a.push(['mm '+(v/10).toFixed(1),v/10]);
+for(let v=105;v<=200;v+=5)SETS[0].a.push(['mm '+(v/10).toFixed(1),v/10]);
+for(let n=4;n<=64;n++){const g=gcd(n,64);SETS[1].a.push([(n/g)+'/'+(64/g)+'″',n/64*IN]);}
+[.228,.221,.213,.209,.2055,.204,.201,.199,.196,.1935,.191,.189,.185,.182,.18,.177,.173,.1695,.166,.161,.159,.157,.154,.152,.1495,.147,.144,.1405,.136,.1285,.12,.116,.113,.111,.11,.1065,.104,.1015,.0995,.098,.096,.0935,.089,.086,.082,.081,.0785,.076,.073,.07,.067,.0635,.0595,.055,.052,.0465,.043,.042,.041,.04].forEach((d,i)=>SETS[2].a.push(['#'+(i+1),d*IN]));
+[.234,.238,.242,.246,.25,.257,.261,.266,.272,.277,.281,.29,.295,.302,.316,.323,.332,.339,.348,.358,.368,.377,.386,.397,.404,.413].forEach((d,i)=>SETS[3].a.push([String.fromCharCode(65+i),d*IN]));
+
+const $=s=>document.querySelector(s);
+const S={s:0,i:0,p:0,pct:75};
+const f=(n,d=2)=>Number(n).toFixed(d);
+
+function tapCtl(){
+ const se=SER[S.s],it=se.it[S.i];
+ const stp=(a,lab,val)=>`<div><span class="lab">${lab}</span><div class="stp"><button data-a="${a}" data-d="-1" aria-label="${lab} down">▼</button><output>${val}</output><button data-a="${a}" data-d="1" aria-label="${lab} up">▲</button></div></div>`;
+ let h=`<div><span class="lab">Thread series</span><select id="ser">${SER.map((x,i)=>`<option value="${i}"${i==S.s?' selected':''}>${x.n}</option>`).join('')}</select></div>`;
+ h+=stp('i','Size',it.l);
+ const P=it.p[S.p];
+ if(it.p.length>1)h+=stp('p','Pitch (mm)',f(P,2)+(S.p==0?' coarse':' fine'));
+ else h+=`<div><span class="lab">Pitch</span><div class="stp"><output>${f(P,3)} mm${it.tpi?' · '+it.tpi+' tpi':''}</output></div></div>`;
+ h+=stp('c','Thread engagement',S.pct+' %');
+ $('#tapCtl').innerHTML=h;
+ const sel=$('#ser');sel.onchange=()=>{S.s=+sel.value;S.i=0;S.p=0;tap();};
+ tapOut();
+}
+function tapOut(){
+ const se=SER[S.s],it=se.it[S.i],P=it.p[S.p],D=it.d,k=se.k;
+ const target=D-S.pct/100*k*P;
+ const rows=[];
+ SETS.forEach(st=>{
+  let best=null;
+  st.a.forEach(([l,d])=>{const pc=(D-d)/(k*P)*100;if(pc<45||pc>105)return;const e=Math.abs(d-target);if(!best||e<best.e)best={l,d,pc,e};});
+  if(best)rows.push(best);
+ });
+ rows.sort((a,b)=>a.e-b.e);
+ let h=`<h2>${se.n} · ${it.l} × ${f(P,P<1?3:2)} mm</h2><div class="sub">Calculated drill for ${S.pct} % engagement</div><div class="big">${f(target)} mm</div><div class="sub">${f(target/IN,4)}″ · major diameter ${f(D)} mm</div>`;
+ if(rows.length){
+  h+=`<table style="margin-top:12px"><tr><th>Nearest drill</th><th class="r">mm</th><th class="r">Engagement</th></tr>`;
+  rows.forEach((r,i)=>{h+=`<tr class="${i?'':'best'}"><td>${r.l}</td><td class="r">${f(r.d)}</td><td class="r">${f(r.pc,0)} %</td></tr>`;});
+  h+='</table>';
+ }else h+='<p class="warn">No standard drill falls in a usable range for this thread.</p>';
+ h+=`<p class="note">Engagement is the share of full thread depth cut. About 60–75 % is plenty for hand tapping steel and is kinder to the tap; use the higher end in soft metals and thin plate. Use the first row unless you don’t own that drill.</p>`;
+ $('#tapOut').innerHTML=h;
+}
+function tap(){tapCtl();}
+$('#tapCtl').addEventListener('click',e=>{
+ const b=e.target.closest('button[data-a]');if(!b)return;
+ const d=+b.dataset.d,a=b.dataset.a,se=SER[S.s];
+ if(a=='i'){S.i=Math.min(se.it.length-1,Math.max(0,S.i+d));S.p=0;}
+ else if(a=='p'){S.p=Math.min(se.it[S.i].p.length-1,Math.max(0,S.p+d));}
+ else S.pct=Math.min(100,Math.max(50,S.pct+5*d));
+ tapCtl();
+});
+
+// rolling
+const R={m:'id',e:'pre'};
+const FLD=[
+ ['d','Diameter','mm',100,1,1,2000],
+ ['t','Plate thickness','mm',3,.5,.5,6],
+ ['k','Neutral axis factor','',0.5,.01,.3,.5],
+ ['seam','Seam or weld gap','mm',0,1,0,50],
+ ['space','Bottom roll spacing','mm',100,5,20,500],
+ ['flat','Flat at each end','mm',0,5,0,200]
+];
+$('#rollCtl').innerHTML=FLD.map(([id,l,u,v,s,mn,mx])=>`<div><span class="lab">${l}${u?' ('+u+')':''}</span><div class="stp"><button data-f="${id}" data-d="-1" aria-label="${l} down">▼</button><input type="number" inputmode="decimal" id="f_${id}" value="${v}" step="${s}" min="${mn}" max="${mx}"><button data-f="${id}" data-d="1" aria-label="${l} up">▲</button></div></div>`).join('');
+function val(id){return parseFloat($('#f_'+id).value);}
+function roll(){
+ const d=val('d'),t=val('t'),k=val('k'),seam=val('seam')||0;
+ const fl=R.e=='pre'?2*t:R.e=='raw'?(val('space')||0)/2:(val('flat')||0);
+ const o=$('#rollOut');
+ if([d,t,k].some(isNaN)||t<=0||d<=0){o.innerHTML='<p class="warn">Enter a diameter and thickness.</p>';return;}
+ const id=R.m=='id'?d:d-2*t,od=id+2*t;
+ if(id<=0){o.innerHTML='<p class="warn">The thickness is too big for that outside diameter. The inside diameter would be zero or less.</p>';return;}
+ const nd=id+2*k*t,len=Math.PI*nd+seam+2*fl;
+ let h=`<h2>Blank length</h2><div class="big">${f(len,1)} mm</div><div class="sub">${f(len/IN,3)}″ cut along the rolling direction. This includes ${f(fl,0)} mm flat left at each end${R.e=='own'?'':' (suggested)'}.</div>
+ <table style="margin-top:12px"><tr><td>Inside diameter</td><td class="r">${f(id,1)} mm</td></tr><tr><td>Outside diameter</td><td class="r">${f(od,1)} mm</td></tr><tr><td>Neutral diameter</td><td class="r">${f(nd,2)} mm</td></tr><tr><td>Circumference at neutral axis</td><td class="r">${f(Math.PI*nd,1)} mm</td></tr></table>`;
+ if(id<10*t)h+=`<p class="note warn">Tight roll: inside diameter is under 10 × thickness. The neutral axis moves toward the inside, so try a factor of 0.40–0.45 and test on scrap.</p>`;
+ h+=`<p class="note">Length = π × (inside diameter + 2 × factor × thickness) + gap + flats. At 0.50 the neutral axis sits mid-thickness, which suits normal rolling. The flats are the short lengths the rolls leave straight. Pre-bent ends leave about 2 × thickness; without pre-bending a three-roll machine leaves about half the bottom roll spacing. Treat these as estimates and trim the flats off after rolling.</p>`;
+ o.innerHTML=h;
+}
+$('#rollCtl').addEventListener('click',e=>{
+ const b=e.target.closest('button[data-f]');if(!b)return;
+ const i=$('#f_'+b.dataset.f),st=parseFloat(i.step),mn=+i.min,mx=+i.max;
+ let v=(parseFloat(i.value)||0)+st*b.dataset.d;v=Math.round(Math.min(mx,Math.max(mn,v))*100)/100;i.value=v;roll();
+});
+$('#rollCtl').addEventListener('input',roll);
+$('#mode').addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;R.m=b.dataset.m;
+ document.querySelectorAll('#mode button').forEach(x=>x.setAttribute('aria-pressed',x==b));
+ const lb=document.querySelector('#rollCtl .lab');lb.textContent=(R.m=='id'?'Inside':'Outside')+' diameter (mm)';roll();
+});
+document.querySelector('#rollCtl .lab').textContent='Inside diameter (mm)';
+
+// shared stepper fields
+function mk(box,P,F,cb){
+ const el=$(box);
+ el.innerHTML=F.map(([id,l,u,v,s,mn,mx])=>`<div><span class='lab'>${l}${u?' ('+u+')':''}</span><div class='stp'><button data-f='${id}' data-d='-1' aria-label='${l} down'>▼</button><input type='number' inputmode='decimal' id='${P}_${id}' value='${v}' step='${s}' min='${mn}' max='${mx}'><button data-f='${id}' data-d='1' aria-label='${l} up'>▲</button></div></div>`).join('');
+ el.addEventListener('click',e=>{const b=e.target.closest('button[data-f]');if(!b)return;const i=$('#'+P+'_'+b.dataset.f);let v=(parseFloat(i.value)||0)+parseFloat(i.step)*b.dataset.d;i.value=Math.round(Math.min(+i.max,Math.max(+i.min,v))*1000)/1000;cb();});
+ el.addEventListener('input',cb);
+}
+const g=(P,id)=>parseFloat($('#'+P+'_'+id).value);
+
+// lathe speed
+const MAT=[['Mild steel',27,100],['Free-cutting steel',38,130],['Stainless steel',14,60],['Cast iron',22,70],['Brass',60,150],['Bronze',25,80],['Aluminium',70,250],['Plastics',45,100]];
+let tool=0;
+$('#r_mat').innerHTML=MAT.map((m,i)=>`<option value='${i}'>${m[0]}</option>`).join('');
+mk('#r_ctl','r',[['d','Workpiece diameter','mm',25,1,1,300]],rpm);
+function rpm(){
+ const m=MAT[+$('#r_mat').value],vc=m[1+tool],d=g('r','d'),o=$('#r_out');
+ if(!(d>0)){o.innerHTML=`<p class='warn'>Enter a diameter.</p>`;return;}
+ const n=1000*vc/(Math.PI*d);
+ o.innerHTML=`<h2>${m[0]} · ${tool?'carbide':'HSS'} · ${vc} m/min</h2><div class='sub'>Turning speed</div><div class='big'>${f(n,0)} rpm</div><table style='margin-top:12px'><tr><td>Screw cutting (about a third)</td><td class='r'>${f(n/3,0)} rpm</td></tr><tr><td>Surface speed</td><td class='r'>${f(vc*3.281,0)} ft/min</td></tr></table><p class='note'>These are starting figures. Pick the nearest lower speed your lathe offers, and go lower for long overhang, interrupted cuts or a light machine.</p>`;
+}
+$('#r_mat').onchange=rpm;
+$('#r_tool').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;tool=+b.dataset.t;document.querySelectorAll('#r_tool button').forEach(x=>x.setAttribute('aria-pressed',x==b));rpm();});
+
+// ISO fits (hole basis, H7 hole)
+const RG=[3,6,10,18,30,50,80,120];
+const IT=[[6,10,14],[8,12,18],[9,15,22],[11,18,27],[13,21,33],[16,25,39],[19,30,46],[22,35,54]];
+const FD={f:[-6,-10,-13,-16,-20,-25,-30,-36],g:[-2,-4,-5,-6,-7,-9,-10,-12],h:[0,0,0,0,0,0,0,0],k:[0,1,1,1,2,2,2,3],n:[4,8,10,12,15,17,20,23],p:[6,12,15,18,22,26,32,37]};
+const FITS=[['H7/f7','f',1,'Free running'],['H7/g6','g',0,'Sliding, precise location'],['H7/h6','h',0,'Close sliding, location'],['H7/k6','k',0,'Light tap fit'],['H7/n6','n',0,'Light press'],['H7/p6','p',0,'Press fit']];
+mk('#x_ctl','x',[['d','Nominal diameter','mm',10,1,1.01,120]],fits);
+function fits(){
+ const d=g('x','d'),o=$('#x_out');
+ if(!(d>1&&d<=120)){o.innerHTML=`<p class='warn'>Enter a size from just over 1 mm up to 120 mm.</p>`;return;}
+ const r=RG.findIndex(x=>d<=x),T=IT[r],H=T[1];
+ const mm=u=>f(d+u/1000,3),sg=x=>(x>0?'+':'')+x;
+ let h=`<h2>Hole basis fits · ${f(d,2)} mm</h2><table class='s'><tr><th>Fit</th><th class='r'>Hole</th><th class='r'>Shaft</th><th class='r'>Clearance (µm)</th></tr>`;
+ FITS.forEach(([n,l,it,ds])=>{
+  const t=T[it],fd=FD[l][r];
+  const es=(l=='f'||l=='g'||l=='h')?fd:fd+t,ei=es-t;
+  h+=`<tr><td>${n}<div class='sub'>${ds}</div></td><td class='r'>${mm(0)}<br>${mm(H)}</td><td class='r'>${mm(ei)}<br>${mm(es)}</td><td class='r'>${sg(-es)}<br>${sg(H-ei)}</td></tr>`;
+ });
+ o.innerHTML=h+`</table><p class='note'>Each cell shows the smaller limit above the larger. A positive clearance is a gap, a negative one is interference. Values follow ISO 286 for sizes up to 120 mm, so check the standard for critical work. Ream H7 holes rather than drilling them.</p>`;
+}
+
+// unit converter
+const CV={Length:{mm:1,cm:10,m:1000,inch:25.4,thou:.0254,ft:304.8},Pressure:{bar:1,MPa:10,kPa:.01,psi:.0689476},Torque:{Nm:1,'lbf·ft':1.355818,'lbf·in':.112985,'kgf·m':9.80665},Force:{N:1,kN:1000,lbf:4.448222,kgf:9.80665},Mass:{kg:1,g:.001,lb:.45359237,oz:.0283495}};
+$('#c_cat').innerHTML=Object.keys(CV).map(k=>`<option>${k}</option>`).join('');
+function units(){$('#c_u').innerHTML=Object.keys(CV[$('#c_cat').value]).map(k=>`<option>${k}</option>`).join('');}
+$('#c_cat').onchange=()=>{units();conv();};$('#c_u').onchange=()=>conv();units();
+mk('#c_ctl','c',[['v','Value','',25.4,1,0,1e9]],conv);
+function conv(){
+ const cat=$('#c_cat').value,U=CV[cat],u=$('#c_u').value,v=g('c','v'),o=$('#c_out');
+ if(isNaN(v)||!U[u]){o.innerHTML='';return;}
+ const b=v*U[u];
+ let h='<table>'+Object.keys(U).map(k=>`<tr${k==u?" class='best'":''}><td>${k}</td><td class='r'>${+(b/U[k]).toPrecision(7)}</td></tr>`).join('')+'</table>';
+ if(cat=='Length'){
+  const inch=Math.abs(b/25.4),n=Math.round(inch*64),w=Math.floor(n/64),rm=n%64,gc=gcd(rm,64);
+  const fr=n==0?'less than 1/128″':(w?w+' ':'')+(rm?rm/gc+'/'+64/gc:'')+'″';
+  h+=`<p class='note'>Nearest 1/64″: <b>${fr}</b> (out by ${f(Math.abs(n/64-inch)*25.4,3)} mm)</p>`;
+ }
+ o.innerHTML=h;
+}
+
+// cone layout
+mk('#v_ctl','v',[['D','Large diameter','mm',200,1,1,2000],['d','Small diameter (0 for a full cone)','mm',100,1,0,2000],['h','Vertical height','mm',150,1,1,2000]],dev);
+function dev(){
+ const D=g('v','D'),d=g('v','d')||0,h=g('v','h'),o=$('#v_out');
+ if(!(D>d&&h>0)){o.innerHTML=`<p class='warn'>The large diameter must be bigger than the small one, and the height must be above zero.</p>`;return;}
+ const s=Math.hypot(h,(D-d)/2),R=s*D/(D-d),r=R-s,th=180*D/R,rad=th*Math.PI/180;
+ const ch=2*R*Math.sin(rad/2),sag=R*(1-Math.cos(rad/2)),half=Math.atan((D-d)/2/h)*180/Math.PI;
+ const row=(a,b)=>`<tr><td>${a}</td><td class='r'>${b}</td></tr>`;
+ o.innerHTML=`<h2>Flat pattern, an arc of a ring</h2><div class='sub'>Outer radius</div><div class='big'>${f(R,1)} mm</div><table style='margin-top:12px'>${d>0?row('Inner radius',f(r,1)+' mm'):''}${row('Angle of the sector',f(th,2)+'°')}${row('Outer arc length',f(Math.PI*D,1)+' mm')}${d>0?row('Inner arc length',f(Math.PI*d,1)+' mm'):''}${row('Chord across the outer arc',f(ch,1)+' mm')}${row('Rise of the outer arc',f(sag,1)+' mm')}${row('Slant height',f(s,1)+' mm')}${row('Half angle of the cone',f(half,2)+'°')}</table><p class='note'>Scribe both arcs from the same centre point, then add your seam allowance. Enter mid-thickness diameters: add the plate thickness to an inside diameter, or take it off an outside one.</p>`;
+}
+
+// tabs
+function tab(n){
+ ['tap','roll','rpm','fit','conv','dev'].forEach((id,i)=>$('#'+id).hidden=n!=i+1);
+ for(let i=1;i<=6;i++)$('#t'+i).setAttribute('aria-selected',n==i);
+}
+for(let i=1;i<=6;i++)$('#t'+i).onclick=()=>tab(i);
+function vis(){$('#f_space').closest('.stp').parentElement.hidden=R.e!='raw';$('#f_flat').closest('.stp').parentElement.hidden=R.e!='own';}
+$('#ends').addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;R.e=b.dataset.e;
+ document.querySelectorAll('#ends button').forEach(x=>x.setAttribute('aria-pressed',x==b));vis();roll();
+});
+vis();tap();roll();rpm();fits();conv();dev();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
